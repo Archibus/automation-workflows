@@ -176,16 +176,10 @@ jobs:
           echo "Merge conflicts detected. PR not merged. Workflow stopped."
           exit 1
       
-      - name: Merge PR
-        if: steps.config.outputs.should_run == 'true' && steps.conflict_check.outputs.has_conflicts == 'false'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          gh pr merge "$PR_NUMBER" --merge
-          echo "✅ PR merged."
-      
-      - name: Create CM ticket via runbook
+      # CLAUTO-22039 Phase 2: the PR is NO LONGER merged here. It is merged by the
+      # scheduled deployment sweep in ArchibusClientUpgrade-FuncApp AFTER Professional
+      # Services approval, as part of the SLA-scheduled deployment.
+      - name: Register PR and create CM ticket
         if: steps.config.outputs.should_run == 'true' && steps.conflict_check.outputs.has_conflicts == 'false'
         env:
           WEBHOOK_URL: ${{ secrets.JIRA_WEBHOOK_URL }}
@@ -237,3 +231,7 @@ jobs:
           fi
 
           cat "$RESPONSE_FILE"
+          CM_NUMBER=$(jq -r '.cmNumber // empty' "$RESPONSE_FILE" 2>/dev/null || true)
+          if [ -n "$CM_NUMBER" ]; then
+            gh pr comment "$PR_NUMBER" --body "🎫 Change Management ticket created: [$CM_NUMBER](https://eptura.atlassian.net/browse/$CM_NUMBER)"
+          fi
