@@ -182,6 +182,7 @@ jobs:
       - name: Register PR and create CM ticket
         if: steps.config.outputs.should_run == 'true' && steps.conflict_check.outputs.has_conflicts == 'false'
         env:
+          GH_TOKEN: ${{ github.token }}
           WEBHOOK_URL: ${{ secrets.JIRA_WEBHOOK_URL }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -233,5 +234,5 @@ jobs:
           cat "$RESPONSE_FILE"
           CM_NUMBER=$(jq -r '.cmNumber // empty' "$RESPONSE_FILE" 2>/dev/null || true)
           if [ -n "$CM_NUMBER" ]; then
-            gh pr comment "$PR_NUMBER" --body "🎫 Change Management ticket created: [$CM_NUMBER](https://eptura.atlassian.net/browse/$CM_NUMBER)"
+            gh pr comment "$PR_NUMBER" --body "🎫 Change Management ticket created: [$CM_NUMBER](https://eptura.atlassian.net/browse/$CM_NUMBER)" || echo "::warning::Failed to comment the CM ticket on the PR (it was created: $CM_NUMBER)"
           fi
